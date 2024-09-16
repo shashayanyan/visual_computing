@@ -5,7 +5,7 @@
 #######################################
 
 
-PROG = imageFormationUtils 
+PROG = imageFormation 
 
 
 all : $(PROG) 
@@ -16,9 +16,9 @@ CFLAGS    =  -g -Wall
 CPPFLAGS  =  -DDEBUG
 LDFLAGS   =  -g -lm
 
-#imageFormationUtils : imageFormationUtils.o Util.o
+#imageFormation : imageFormation.o Util.o
 
-imageFormationUtils : imageFormationUtils.o Util.o
+imageFormation : imageFormation.o Util.o
 
 
 
