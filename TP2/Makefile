@@ -16,9 +16,9 @@ CFLAGS    =  -g -Wall
 CPPFLAGS  =  -DDEBUG
 LDFLAGS   =  -g -lm
 
-#pxmtopxm : pxmtopxm.o Util.o
+#imageFormationUtils : imageFormationUtils.o Util.o
 
-pgmtopgm : pgmtopgm.o Util.o
+imageFormationUtils : imageFormationUtils.o Util.o
 
 
 
