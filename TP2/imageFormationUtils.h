@@ -1,3 +1,4 @@
+#include "Util.h"
 /* Code for M1 Mosig Introduction to Visual Computing, TP 5 */
 /* This header contains:
  1. Naive off reader for point cloud from .off file: readOff() 
@@ -60,3 +61,6 @@ int main(int argc, char* argv[])
 }
 */
 void computeTrans(float gama, float beta, float alpha, float T_x, float T_y, float T_z, float *result);
+struct point3d image_projection(struct point3d p,float f);
+void uv_p(struct point3d *p,int alpha,int betha,int u0,int v0);
+gray * create_graymap(struct point3d *p,int N,int rows,int cols);
