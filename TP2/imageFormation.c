@@ -24,14 +24,16 @@ int main(int argc, char *argv[])
     struct point3d *image;
     int N=0;
     image=readOff(argv[1],&N);
-    int u0=10 , v0=10 , alpha=50, betha=50;
+    int u0=250 , v0=250 , alpha=500,betha=500;
+    float a=0.001, b=0.001;
     for(i=0;i<N;i++)
     {
-        image[i]=image_projection(image[i],1.0);
-        uv_p(image+i,alpha,betha,u0,v0);
+        image[i]=image_projection(image[i],0.2);
+        uv_p(image+i,a,b,u0,v0);
     }
-
+    
     gray * graymap=create_graymap(image,N,alpha,betha);
+    
     /* Writing */
   // pgmraw_in is the opposite of pgmraw_out
     int pgmraw_out = 1;

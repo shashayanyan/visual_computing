@@ -166,6 +166,20 @@ void computeTrans(float gama, float beta, float alpha, float T_x, float T_y, flo
   return;
 }
 
+float * vMM(float *M,float *p)
+{
+  float *res=(float *)malloc(sizeof(float)*4);
+
+  for (int i=0;i<4;i++)
+  {
+    res[i]=0;
+    for (int j=0;j<4;j++)
+    {
+      res[i]=res[i]+M[i*4+j]*p[j];
+    }
+  }
+  return res;
+}
 struct point3d image_projection(struct point3d p,float f)
 {
   float P[16]={1,0,0,0,\
@@ -173,18 +187,20 @@ struct point3d image_projection(struct point3d p,float f)
             0,0,0,0,\
             0,0,1/f,1};
   float X[4]={p.x,p.y,p.z,1.0};
-  float * result=(float *)malloc(sizeof(float)*16);
-  matMul(P,X,result);
+  float * result=vMM(P,X);
   struct point3d res;
   res.x= result[0]/result[3]; res.y=result[1]/result[3];
   res.z=0;
+  res.r=p.r;
+  res.g=p.g;
+  res.b=p.b;
   free(result);
   return res;
 } 
-void uv_p(struct point3d *p,int alpha,int betha,int u0,int v0)
+void uv_p(struct point3d *p,float alpha,float betha,int u0,int v0)
 {
-    p->x=(int) p->x/alpha + u0;
-    p->y=(int) p->y/betha + v0;
+    p->x= p->x/alpha + u0;
+    p->y= p->y/betha + v0;
 }
 
 gray * create_graymap(struct point3d *p,int N,int rows,int cols)
@@ -195,9 +211,10 @@ gray * create_graymap(struct point3d *p,int N,int rows,int cols)
   
   for (int i=0;i<N;i++)
   {
-        res[ (int)((p[i].x)*rows)+ (int)p[i].y]= p[i].r;
-        res[ (int)((p[i].x)*rows)+ (int)p[i].y+1]= p[i].g;
-        res[ (int)((p[i].x)*rows)+ (int)p[i].y+2]= p[i].b;
+    printf("%d\n",((int)p[i].x));
+    res[ (int)(((int)p[i].x)*rows)+ (int)p[i].y]= p[i].r;
+    res[ (int)(((int)p[i].x)*rows)+ (int)p[i].y+1]= p[i].g;
+    res[ (int)(((int)p[i].x)*rows)+ (int)p[i].y+2]= p[i].b;
   }
   
   return res;
