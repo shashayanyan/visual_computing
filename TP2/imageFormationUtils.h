@@ -1,3 +1,4 @@
+#include "Util.h"
 /* Code for M1 Mosig Introduction to Visual Computing, TP 5 */
 /* This header contains:
  1. Naive off reader for point cloud from .off file: readOff() 
@@ -60,3 +61,21 @@ int main(int argc, char* argv[])
 }
 */
 void computeTrans(float gama, float beta, float alpha, float T_x, float T_y, float T_z, float *result);
+
+/*
+The following function project a 3D point into a 2D plane.
+f is the distance between the pinehole and the plane.
+*/
+struct point3d image_projection(struct point3d p,float f);
+
+/*
+The following function transform the coordinates of a point to its related pixel index.
+alpha (resp. betha) indicates the abstract distance between two pixels horizontally (res. vertically).
+u0,v0 are the origins of the given shape in the image.
+*/
+void uv_p(struct point3d *p,float alpha,float betha,int u0,int v0);
+
+/*
+The following function creates an image (array of char) from an array of points. 
+*/
+gray * create_graymap(struct point3d *p,int N,int rows,int cols);
