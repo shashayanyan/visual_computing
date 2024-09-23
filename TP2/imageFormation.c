@@ -24,34 +24,43 @@ int main(int argc, char *argv[])
     struct point3d *image;
     int N=0;
     image=readOff(argv[1],&N);
-    int u0=250 , v0=250 , alpha=500,betha=500;
-    float a=0.001, b=0.001;
+    int u0=250 , v0=250 , rows=500,cols=500;
+    float alphaU=0.001, alphaV=0.001 , f=0.2;
+    
     for(i=0;i<N;i++)
     {
-        image[i]=image_projection(image[i],0.2);
-        uv_p(image+i,a,b,u0,v0);
+        image[i]=image_projection(image[i],f);
+        uv_p(image+i,alphaU,alphaV,u0,v0);
     }
     
-    gray * graymap=create_graymap(image,N,alpha,betha);
+    gray * graymap=create_graymap(image,N,rows,cols);
     
     /* Writing */
   // pgmraw_in is the opposite of pgmraw_out
     int pgmraw_out = 1;
 
     if (pgmraw_out)
-        fprintf(ofp, "P5\n");
+        fprintf(ofp, "P6\n");
     else
-        fprintf(ofp, "P2\n");
+        fprintf(ofp, "P3\n");
 
-    fprintf(ofp, "%d %d \n", alpha, betha);
+    fprintf(ofp, "%d %d \n", rows, cols);
     fprintf(ofp, "%d\n", 255);
 
-    for (i = 0; i < alpha; i++)
-        for (j = 0; j < betha; j++)
+    for (i = 0; i < rows; i=i+3)
+        for (j = 0; j < cols; j=j+3)
         if (pgmraw_out)
-            fprintf(ofp, "%c", graymap[i * betha + j]);
+        {
+            fprintf(ofp, "%c", graymap[i * rows + j]);
+            fprintf(ofp, "%c", graymap[i * rows + j+1]);
+            fprintf(ofp, "%c", graymap[i * rows + j+2]);
+        }
         else
-            fprintf(ofp, "%d ", graymap[i * betha + j]);
+        {
+            fprintf(ofp, "%d ", graymap[i * rows + j]);
+            fprintf(ofp, "%d ", graymap[i * rows + j+1]);
+            fprintf(ofp, "%d ", graymap[i * rows + j+2]);
+        }
 
     /* Closing output file */
     fclose(ofp);
