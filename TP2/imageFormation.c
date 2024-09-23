@@ -33,7 +33,7 @@ int main(int argc, char *argv[])
     for(i=0;i<N;i++)
     {
         rotate_naive(image+i, TransMatrix);
-        image[i]=image_projection(image[i],0.3);
+        image[i]=image_projection(image[i],0.1);
         uv_p(image+i,a,b,u0,v0);
     }
     
@@ -49,7 +49,11 @@ int main(int argc, char *argv[])
 
     for (i = 0; i < alpha; i++)
         for (j = 0; j < betha; j++)
-            fprintf(ofp, "%d ", graymap[i * betha + j]);
+            {
+                fprintf(ofp, "%d ", graymap[i * betha + j]);
+                fprintf(ofp, "%d ", graymap[i * betha + j+1]);
+                fprintf(ofp, "%d ", graymap[i * betha + j+2]);
+            }
 
     /* Closing output file */
     fclose(ofp);

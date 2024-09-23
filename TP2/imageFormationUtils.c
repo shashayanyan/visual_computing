@@ -212,9 +212,10 @@ gray * create_graymap(struct point3d *p,int N,int rows,int cols)
   for (int i=0;i<N;i++)
   {
     printf("%d\n",((int)p[i].x));
-    res[ (int)(((int)p[i].x)*rows)+ (int)p[i].y]= p[i].r;
-    res[ (int)(((int)p[i].x)*rows)+ (int)p[i].y+1]= p[i].g;
-    res[ (int)(((int)p[i].x)*rows)+ (int)p[i].y+2]= p[i].b;
+    int index=((int)(((int)p[i].x)*rows)+ (int)p[i].y)*3;
+    res[index]= p[i].r;
+    res[index+1]= p[i].g;
+    res[ index+2]= p[i].b;
   }
   
   return res;
