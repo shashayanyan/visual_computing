@@ -219,3 +219,16 @@ gray * create_graymap(struct point3d *p,int N,int rows,int cols)
   
   return res;
 }
+
+void rotate_naive(struct point3d *p, float *TransMatrix){
+  float vect[4];
+  vect[0] = p->x; // [x]
+  vect[1] = p->y; // [y]
+  vect[2] = p->z; // [z]
+  vect[3] = 1 ;   // [1]
+
+  float * mul_res = vMM(TransMatrix, vect);
+  p->x = mul_res[0];
+  p->y = mul_res[1];
+  p->z = mul_res[2];
+}
