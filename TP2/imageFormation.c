@@ -24,16 +24,16 @@ int main(int argc, char *argv[])
     struct point3d *image;
     int N=0;
     image=readOff(argv[1],&N);
-    int u0=250 , v0=250 , alpha=500,betha=500;
+    int u0=500 , v0=500 , alpha=1000,betha=1000;
     float a=0.001, b=0.001;
 
     float TransMatrix[16];
-    computeTrans(-0.5, 0., -1.6, 0., 1., 0., TransMatrix);
+    computeTrans(1, 0., 0., 0., 0., 0., TransMatrix);
 
     for(i=0;i<N;i++)
     {
         rotate_naive(image+i, TransMatrix);
-        image[i]=image_projection(image[i],0.1);
+        image[i]=image_projection(image[i],0.05);
         uv_p(image+i,a,b,u0,v0);
     }
     
@@ -46,13 +46,14 @@ int main(int argc, char *argv[])
 
     fprintf(ofp, "%d %d \n", alpha, betha);
     fprintf(ofp, "%d\n", 255);
-
+    int index;
     for (i = 0; i < alpha; i++)
         for (j = 0; j < betha; j++)
             {
-                fprintf(ofp, "%d ", graymap[i * betha + j]);
-                fprintf(ofp, "%d ", graymap[i * betha + j+1]);
-                fprintf(ofp, "%d ", graymap[i * betha + j+2]);
+                index=(i * betha + j)*3;
+                fprintf(ofp, "%d ", graymap[index]);
+                fprintf(ofp, "%d ", graymap[index+1]);
+                fprintf(ofp, "%d ", graymap[index+2]);
             }
 
     /* Closing output file */

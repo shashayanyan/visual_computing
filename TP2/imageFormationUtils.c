@@ -208,11 +208,12 @@ gray * create_graymap(struct point3d *p,int N,int rows,int cols)
   
   gray * res=(gray *)malloc(sizeof(gray)*rows*cols*3);
   for (int i=0;i<rows*cols*3;i++) res[i]=0;
-  
+  int index;
   for (int i=0;i<N;i++)
   {
-    printf("%d\n",((int)p[i].x));
-    int index=((int)(((int)p[i].x)*rows)+ (int)p[i].y)*3;
+    
+    index=((int)(((int)p[i].x)*rows)+ (int)p[i].y)*3;
+    printf("%d\n",index);
     res[index]= p[i].r;
     res[index+1]= p[i].g;
     res[ index+2]= p[i].b;
