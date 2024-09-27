@@ -24,16 +24,16 @@ int main(int argc, char *argv[])
     struct point3d *image;
     int N=0;
     image=readOff(argv[1],&N);
-    int u0=500 , v0=500 , alpha=1000,betha=1000;
-    float a=0.001, b=0.001;
+    int u0=250 , v0=250 , alpha=500,betha=500;
+    float a=0.01, b=0.01;
 
     float TransMatrix[16];
     computeTrans(1, 0., 0., 0., 0., 0., TransMatrix);
-
+    centerThePCL(image,N);
     for(i=0;i<N;i++)
     {
         rotate_naive(image+i, TransMatrix);
-        image[i]=image_projection(image[i],0.05);
+        image[i]=image_projection(image[i],0.5);
         uv_p(image+i,a,b,u0,v0);
     }
     

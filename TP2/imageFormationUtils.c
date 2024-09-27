@@ -37,29 +37,36 @@ struct point3d *readOff(char *fileName, int *N){
 
 void centerThePCL(struct point3d *points, int N){
   int i = 0;
-  float xMin = 100000, xMax = -1000000, yMin = 1000000, yMax = -10000000, zMin = 100000000, zMax = -10000000;
+  //float xMin = 100000, xMax = -1000000, yMin = 1000000, yMax = -10000000, zMin = 100000000, zMax = -10000000;
+  float sumX=0. , sumY=0,sumZ=0;
   for(i = 0; i < N; i++){
-    if(points[i].x > xMax)
-      xMax = points[i].x;
-    else if (points[i].x < xMin)
-      xMin = points[i].x;
+    //if(points[i].x > xMax)
+    //  xMax = points[i].x;
+    //else if (points[i].x < xMin)
+      //xMin = points[i].x;
+    sumX=sumX+points[i].x;
+    sumY=sumY+points[i].y;
+    sumZ=sumZ+points[i].z;
+    //if(points[i].y > yMax)
+      //yMax = points[i].y;
+    //else if (points[i].y < yMin)
+      //yMin = points[i].y;
 
-    if(points[i].y > yMax)
-      yMax = points[i].y;
-    else if (points[i].y < yMin)
-      yMin = points[i].y;
-
-    if(points[i].z > zMax)
-      zMax = points[i].z;
-    else if (points[i].z < zMin)
-      zMin = points[i].z;
+    //if(points[i].z > zMax)
+      //zMax = points[i].z;
+    //else if (points[i].z < zMin)
+      //zMin = points[i].z;
   }
-
-  float xMid = (xMin+xMax)/2, yMid = (yMin+yMax)/2, zMid = (zMin+zMax)/2;
+  sumX=sumX/N;
+  sumY=sumY/N;
+  sumZ=sumZ/N;
+  //float xMid = (xMin+xMax)/2, yMid = (yMin+yMax)/2, zMid = (zMin+zMax)/2;
   for(i = 0; i < N; i++){
-    points[i].x = points[i].x-xMid;
-    points[i].y = points[i].y-yMid;
-    points[i].z = points[i].z-zMid;
+    
+    points[i].x = points[i].x-sumX;
+    points[i].y = points[i].y-sumY;
+    points[i].z = points[i].z-sumZ;
+    //printf("%f\n",points[i].x);
   }
 }
 
@@ -199,8 +206,9 @@ struct point3d image_projection(struct point3d p,float f)
 } 
 void uv_p(struct point3d *p,float alpha,float betha,int u0,int v0)
 {
-    p->x= p->x/alpha + u0;
-    p->y= p->y/betha + v0;
+
+    p->x= (p->x/alpha) + u0;
+    p->y= (p->y/betha) + v0;
 }
 
 gray * create_graymap(struct point3d *p,int N,int rows,int cols)
@@ -209,11 +217,11 @@ gray * create_graymap(struct point3d *p,int N,int rows,int cols)
   gray * res=(gray *)malloc(sizeof(gray)*rows*cols*3);
   for (int i=0;i<rows*cols*3;i++) res[i]=0;
   int index;
+  printf(" %f, %f \n",p[0].x,p[0].y);
   for (int i=0;i<N;i++)
   {
-    
+    if(p[i].x>=rows || p[i].y >=cols) continue;
     index=((int)(((int)p[i].x)*rows)+ (int)p[i].y)*3;
-    printf("%d\n",index);
     res[index]= p[i].r;
     res[index+1]= p[i].g;
     res[ index+2]= p[i].b;
