@@ -230,6 +230,48 @@ gray * create_graymap(struct point3d *p,int N,int rows,int cols)
   return res;
 }
 
+// Function to project point cloud to a P3 image
+void projectToImage(struct point3d* pcl, int N, int alpha, int beta, FILE *ofp) {
+    // Initialize a blank image 
+    int *image = (int *)calloc(alpha * beta * 3, sizeof(int));
+    
+    if (image == NULL) {
+        printf("Memory allocation failed!\n");
+        return;
+    }
+    
+    // Project each 3D point onto the 2D image
+    for (int i = 0; i < N; ++i) {
+        int imgX = (int)pcl[i].x; 
+        int imgY = (int)pcl[i].y;
+        
+        // Ensure the coordinates are within the image bounds
+        if (imgX >= 0 && imgX < alpha && imgY >= 0 && imgY < beta) {
+            int index = (imgY * alpha + imgX) * 3;
+            image[index] = pcl[i].r;     // Red channel
+            image[index + 1] = pcl[i].g; // Green channel
+            image[index + 2] = pcl[i].b; // Blue channel
+        }
+    }
+    
+    // Write the image in P3 format to the output file
+    fprintf(ofp, "P3\n");
+    fprintf(ofp, "%d %d\n", alpha, beta);
+    fprintf(ofp, "255\n"); // Max color value
+    
+    // Output pixel data
+    for (int i = 0; i < alpha * beta * 3; i += 3) {
+        fprintf(ofp, "%d %d %d ", image[i], image[i + 1], image[i + 2]);
+        if ((i / 3 + 1) % alpha == 0) { // New line after each row of pixels
+            fprintf(ofp, "\n");
+        }
+    }
+
+    // Free the allocated memory
+    free(image);
+}
+
+
 void rotate_naive(struct point3d *p, float *TransMatrix){
   float vect[4];
   vect[0] = p->x; // [x]

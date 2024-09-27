@@ -42,6 +42,7 @@ int main(int argc, char *argv[])
     /* Writing */
   // pgmraw_in is the opposite of pgmraw_out
 
+    /*
     fprintf(ofp, "P3\n");
 
     fprintf(ofp, "%d %d \n", alpha, betha);
@@ -55,8 +56,9 @@ int main(int argc, char *argv[])
                 fprintf(ofp, "%d ", graymap[index+1]);
                 fprintf(ofp, "%d ", graymap[index+2]);
             }
+    */
 
-    /* Closing output file */
+    projectToImage(image, N, alpha, betha, ofp);    /* Closing output file */
     fclose(ofp);
     return 0;
 }
