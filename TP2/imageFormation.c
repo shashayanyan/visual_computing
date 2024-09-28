@@ -28,17 +28,22 @@ int main(int argc, char *argv[])
     float a=0.01, b=0.01;
 
     float TransMatrix[16];
-    computeTrans(1, 0., 0., 0., 0., 0., TransMatrix);
+    computeTrans(0., 0., -1.5, 0., 0., 0., TransMatrix);
+    int occulsion=1;
+    float Threshold=253;
+
+        
+
     centerThePCL(image,N);
     for(i=0;i<N;i++)
     {
         rotate_naive(image+i, TransMatrix);
         image[i]=image_projection(image[i],0.5);
         uv_p(image+i,a,b,u0,v0);
+        
     }
     
-    gray * graymap=create_graymap(image,N,alpha,betha);
-    
+    //gray * graymap=create_graymap(image,N,alpha,betha);
     /* Writing */
   // pgmraw_in is the opposite of pgmraw_out
 
@@ -57,8 +62,7 @@ int main(int argc, char *argv[])
                 fprintf(ofp, "%d ", graymap[index+2]);
             }
     */
-
-    projectToImage(image, N, alpha, betha, ofp);    /* Closing output file */
+    projectToImage(image, N, alpha, betha, ofp,occulsion,Threshold);    /* Closing output file */
     fclose(ofp);
     return 0;
 }

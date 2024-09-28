@@ -87,4 +87,4 @@ applies matrix multiplication to its vector.
 void rotate_naive(struct point3d *p, float *TransMatrix);
 
 // Function to project point cloud to a P3 image
-void projectToImage(struct point3d* pcl, int N, int alpha, int beta, FILE *ofp);
+void projectToImage(struct point3d* pcl, int N, int alpha, int beta, FILE *ofp,int occulsion,float threshold);

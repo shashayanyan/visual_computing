@@ -37,35 +37,35 @@ struct point3d *readOff(char *fileName, int *N){
 
 void centerThePCL(struct point3d *points, int N){
   int i = 0;
-  //float xMin = 100000, xMax = -1000000, yMin = 1000000, yMax = -10000000, zMin = 100000000, zMax = -10000000;
-  float sumX=0. , sumY=0,sumZ=0;
+  float xMin = 100000, xMax = -1000000, yMin = 1000000, yMax = -10000000, zMin = 100000000, zMax = -10000000;
+  //float sumX=0. , sumY=0,sumZ=0;
   for(i = 0; i < N; i++){
-    //if(points[i].x > xMax)
-    //  xMax = points[i].x;
-    //else if (points[i].x < xMin)
-      //xMin = points[i].x;
-    sumX=sumX+points[i].x;
-    sumY=sumY+points[i].y;
-    sumZ=sumZ+points[i].z;
-    //if(points[i].y > yMax)
-      //yMax = points[i].y;
-    //else if (points[i].y < yMin)
-      //yMin = points[i].y;
+    if(points[i].x > xMax)
+      xMax = points[i].x;
+    else if (points[i].x < xMin)
+      xMin = points[i].x;
+    //sumX=sumX+points[i].x;
+    //sumY=sumY+points[i].y;
+    //sumZ=sumZ+points[i].z;
+    if(points[i].y > yMax)
+      yMax = points[i].y;
+    else if (points[i].y < yMin)
+      yMin = points[i].y;
 
-    //if(points[i].z > zMax)
-      //zMax = points[i].z;
-    //else if (points[i].z < zMin)
-      //zMin = points[i].z;
+    if(points[i].z > zMax)
+      zMax = points[i].z;
+    else if (points[i].z < zMin)
+      zMin = points[i].z;
   }
-  sumX=sumX/N;
-  sumY=sumY/N;
-  sumZ=sumZ/N;
-  //float xMid = (xMin+xMax)/2, yMid = (yMin+yMax)/2, zMid = (zMin+zMax)/2;
+  //sumX=sumX/N;
+  //sumY=sumY/N;
+  //sumZ=sumZ/N;
+  float xMid = (xMin+xMax)/2, yMid = (yMin+yMax)/2, zMid = (zMin+zMax)/2;
   for(i = 0; i < N; i++){
     
-    points[i].x = points[i].x-sumX;
-    points[i].y = points[i].y-sumY;
-    points[i].z = points[i].z-sumZ;
+    points[i].x = points[i].x-xMid;
+    points[i].y = points[i].y-yMid;
+    points[i].z = points[i].z-zMid;
     //printf("%f\n",points[i].x);
   }
 }
@@ -143,6 +143,7 @@ void Rz(float alpha, float *R){
 }
 
 void matMul(float *A, float *B, float *result){
+  //printf("hello from mm\n");
   float tmpA[16], tmpB[16];
   int i = 0, j = 0;
   for(i = 0; i < 4; i++){
@@ -189,6 +190,7 @@ float * vMM(float *M,float *p)
 }
 struct point3d image_projection(struct point3d p,float f)
 {
+  //printf("hello from image projection\n");
   float P[16]={1,0,0,0,\
             0,1,0,0,\
             0,0,0,0,\
@@ -197,7 +199,7 @@ struct point3d image_projection(struct point3d p,float f)
   float * result=vMM(P,X);
   struct point3d res;
   res.x= result[0]/result[3]; res.y=result[1]/result[3];
-  res.z=0;
+  res.z=p.z;
   res.r=p.r;
   res.g=p.g;
   res.b=p.b;
@@ -206,9 +208,14 @@ struct point3d image_projection(struct point3d p,float f)
 } 
 void uv_p(struct point3d *p,float alpha,float betha,int u0,int v0)
 {
-
+    //printf("hello from uv_p\n");
+    printf(" %f \n",p->z);
     p->x= (p->x/alpha) + u0;
     p->y= (p->y/betha) + v0;
+    float alphaZ=(alpha+betha)/2;
+    int z0=(u0+v0)/2;
+    p->z=(p->z/alphaZ)+z0;
+
 }
 
 gray * create_graymap(struct point3d *p,int N,int rows,int cols)
@@ -217,11 +224,12 @@ gray * create_graymap(struct point3d *p,int N,int rows,int cols)
   gray * res=(gray *)malloc(sizeof(gray)*rows*cols*3);
   for (int i=0;i<rows*cols*3;i++) res[i]=0;
   int index;
-  printf(" %f, %f \n",p[0].x,p[0].y);
+  
   for (int i=0;i<N;i++)
   {
     if(p[i].x>=rows || p[i].y >=cols) continue;
     index=((int)(((int)p[i].x)*rows)+ (int)p[i].y)*3;
+    printf(" %f, %f \n",p[i].x,p[i].y);
     res[index]= p[i].r;
     res[index+1]= p[i].g;
     res[ index+2]= p[i].b;
@@ -230,8 +238,9 @@ gray * create_graymap(struct point3d *p,int N,int rows,int cols)
   return res;
 }
 
+
 // Function to project point cloud to a P3 image
-void projectToImage(struct point3d* pcl, int N, int alpha, int beta, FILE *ofp) {
+void projectToImage(struct point3d* pcl, int N, int alpha, int beta, FILE *ofp,int occulsion,float threshold) {
     // Initialize a blank image 
     int *image = (int *)calloc(alpha * beta * 3, sizeof(int));
     
@@ -246,8 +255,8 @@ void projectToImage(struct point3d* pcl, int N, int alpha, int beta, FILE *ofp) 
         int imgY = (int)pcl[i].y;
         
         // Ensure the coordinates are within the image bounds
-        if (imgX >= 0 && imgX < alpha && imgY >= 0 && imgY < beta) {
-            int index = (imgY * alpha + imgX) * 3;
+        if (imgX >= 0 && imgX < alpha && imgY >= 0 && imgY < beta && (!occulsion || pcl[i].z<threshold)) {
+            int index = (imgX * alpha + imgY) * 3;
             image[index] = pcl[i].r;     // Red channel
             image[index + 1] = pcl[i].g; // Green channel
             image[index + 2] = pcl[i].b; // Blue channel
@@ -271,14 +280,13 @@ void projectToImage(struct point3d* pcl, int N, int alpha, int beta, FILE *ofp) 
     free(image);
 }
 
-
 void rotate_naive(struct point3d *p, float *TransMatrix){
   float vect[4];
   vect[0] = p->x; // [x]
   vect[1] = p->y; // [y]
   vect[2] = p->z; // [z]
   vect[3] = 1 ;   // [1]
-
+  
   float * mul_res = vMM(TransMatrix, vect);
   p->x = mul_res[0];
   p->y = mul_res[1];
