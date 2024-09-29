@@ -218,34 +218,13 @@ void uv_p(struct point3d *p,float alpha,float betha,int u0,int v0)
 
 }
 
-gray * create_graymap(struct point3d *p,int N,int rows,int cols)
-{
-  
-  gray * res=(gray *)malloc(sizeof(gray)*rows*cols*3);
-  for (int i=0;i<rows*cols*3;i++) res[i]=0;
-  int index;
-  
-  for (int i=0;i<N;i++)
-  {
-    if(p[i].x>=rows || p[i].y >=cols) continue;
-    index=((int)(((int)p[i].x)*rows)+ (int)p[i].y)*3;
-    printf(" %f, %f \n",p[i].x,p[i].y);
-    res[index]= p[i].r;
-    res[index+1]= p[i].g;
-    res[ index+2]= p[i].b;
-  }
-  
-  return res;
-}
-
-
-// Function to project point cloud to a P3 image
+// Function to project to a P3 image
 void projectToImage(struct point3d* pcl, int N, int alpha, int beta, FILE *ofp,int occulsion,float threshold) {
     // Initialize a blank image 
-    int *image = (int *)calloc(alpha * beta * 3, sizeof(int));
+    int *image = (int *)malloc(alpha * beta * 3 * sizeof(int));
     
     if (image == NULL) {
-        printf("Memory allocation failed!\n");
+        printf("malloc failed!\n");
         return;
     }
     
@@ -254,33 +233,32 @@ void projectToImage(struct point3d* pcl, int N, int alpha, int beta, FILE *ofp,i
         int imgX = (int)pcl[i].x; 
         int imgY = (int)pcl[i].y;
         
-        // Ensure the coordinates are within the image bounds
+        // check coordinates within the image bounds
         if (imgX >= 0 && imgX < alpha && imgY >= 0 && imgY < beta && (!occulsion || pcl[i].z<threshold)) {
             int index = (imgX * alpha + imgY) * 3;
-            image[index] = pcl[i].r;     // Red channel
-            image[index + 1] = pcl[i].g; // Green channel
-            image[index + 2] = pcl[i].b; // Blue channel
+            image[index] = pcl[i].r;     
+            image[index + 1] = pcl[i].g; 
+            image[index + 2] = pcl[i].b; 
         }
     }
     
-    // Write the image in P3 format to the output file
+    // Write to the output file
     fprintf(ofp, "P3\n");
     fprintf(ofp, "%d %d\n", alpha, beta);
-    fprintf(ofp, "255\n"); // Max color value
+    fprintf(ofp, "255\n"); 
     
     // Output pixel data
     for (int i = 0; i < alpha * beta * 3; i += 3) {
         fprintf(ofp, "%d %d %d ", image[i], image[i + 1], image[i + 2]);
-        if ((i / 3 + 1) % alpha == 0) { // New line after each row of pixels
+        if ((i / 3 + 1) % alpha == 0) { 
             fprintf(ofp, "\n");
         }
     }
 
-    // Free the allocated memory
     free(image);
 }
 
-void rotate_naive(struct point3d *p, float *TransMatrix){
+void rotate(struct point3d *p, float *TransMatrix){
   float vect[4];
   vect[0] = p->x; // [x]
   vect[1] = p->y; // [y]

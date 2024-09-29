@@ -10,7 +10,7 @@ PROG = imageFormation
 
 all : $(PROG) 
 
-OBJS = imageFormation.o imageFormationUtils.o Util.o
+OBJS = imageFormation.o imageFormationUtils.o
 # Variables for file compilation
 CC        =  gcc
 CFLAGS    =  -g -Wall

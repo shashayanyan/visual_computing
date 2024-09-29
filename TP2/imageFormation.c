@@ -7,10 +7,10 @@
 
 int main(int argc, char *argv[])
 {
-    int i,j;
+    int i;
     if (argc < 3) 
     {
-        printf("\nUsage: %s [--pgmtogpm | --separate-colors | --ppmtopgm] file_in  file_out\n",
+        printf("\nUsage: %s file_in  file_out\n",
             argv[0]);
         exit(0);
     }
@@ -37,32 +37,13 @@ int main(int argc, char *argv[])
     centerThePCL(image,N);
     for(i=0;i<N;i++)
     {
-        rotate_naive(image+i, TransMatrix);
+        rotate(image+i, TransMatrix);
         image[i]=image_projection(image[i],0.5);
         uv_p(image+i,a,b,u0,v0);
         
     }
     
-    //gray * graymap=create_graymap(image,N,alpha,betha);
-    /* Writing */
-  // pgmraw_in is the opposite of pgmraw_out
-
-    /*
-    fprintf(ofp, "P3\n");
-
-    fprintf(ofp, "%d %d \n", alpha, betha);
-    fprintf(ofp, "%d\n", 255);
-    int index;
-    for (i = 0; i < alpha; i++)
-        for (j = 0; j < betha; j++)
-            {
-                index=(i * betha + j)*3;
-                fprintf(ofp, "%d ", graymap[index]);
-                fprintf(ofp, "%d ", graymap[index+1]);
-                fprintf(ofp, "%d ", graymap[index+2]);
-            }
-    */
-    projectToImage(image, N, alpha, betha, ofp,occulsion,Threshold);    /* Closing output file */
-    fclose(ofp);
+    projectToImage(image, N, alpha, betha, ofp,occulsion,Threshold);    
+    fclose(ofp);/* Closing output file */
     return 0;
 }

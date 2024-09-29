@@ -1,4 +1,4 @@
-#include "Util.h"
+
 /* Code for M1 Mosig Introduction to Visual Computing, TP 5 */
 /* This header contains:
  1. Naive off reader for point cloud from .off file: readOff() 
@@ -76,15 +76,10 @@ u0,v0 are the origins of the given shape in the image.
 void uv_p(struct point3d *p,float alpha,float betha,int u0,int v0);
 
 /*
-The following function creates an image (array of char) from an array of points. 
-*/
-gray * create_graymap(struct point3d *p,int N,int rows,int cols);
-
-/*
 This function takes a point and rotates it based on the given transformation matrix, i.e. it 
 applies matrix multiplication to its vector.
 */
-void rotate_naive(struct point3d *p, float *TransMatrix);
+void rotate(struct point3d *p, float *TransMatrix);
 
 // Function to project point cloud to a P3 image
 void projectToImage(struct point3d* pcl, int N, int alpha, int beta, FILE *ofp,int occulsion,float threshold);
