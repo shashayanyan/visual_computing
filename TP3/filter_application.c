@@ -6,14 +6,19 @@
 int coefs_2_2[9] = {1, 2, 1, 
                     2, 4, 2, 
                     1, 2, 1};
-
+int coefs_5_5[25]={1, 4, 6, 4, 1,
+        4, 16, 24, 16, 4,
+        6, 24, 36, 24, 6,
+        4, 16, 24, 16, 4,
+        1, 4, 6, 4, 1};
 
 int main(int argc, char *argv[])
 {
+    int *coefs=NULL;
     int i,j, ich1, ich2, rows, cols, maxval=255;
     if (argc < 3) 
     {
-        printf("\nUsage: %s file_in  file_out\n",
+        printf("\nUsage: %s file_in  file_out smooth_type(optional) nb_times(optional)\n",
             argv[0]);
         exit(0);
     }
@@ -24,7 +29,34 @@ int main(int argc, char *argv[])
       printf("error in opening file %s\n", argv[1]);
       exit(1);
     }
-
+    int type,times;
+    if(argc>3)
+        type=atoi(argv[3]);
+    else
+        type=1;
+    
+    if(argc>4)
+        times=atoi(argv[4]);
+    else
+        times=1;
+    
+    switch (type)
+    {
+    case 1:
+        coefs=coefs_2_2;
+        break;
+    case 2:
+        coefs=coefs_5_5;
+        break;
+    case 3:
+        coefs=0;
+        break;
+    default:
+        printf("\nUsage: %s file_in  file_out smooth_type(optional) nb_times(optional)\n",
+            argv[0]);
+        exit(0);
+        break;
+    }
     /*  Magic number reading */
     ich1 = getc( ifp );
     if ( ich1 == EOF ) {
@@ -64,28 +96,32 @@ int main(int argc, char *argv[])
     fprintf(ofp, "P2\n");
     fprintf(ofp, "%d %d \n%d\n", cols, rows, maxval);
 
-    gray * res = median_filter(graymap, rows, cols, 3, 3);
-    printf("%d   %d\n", rows, cols);
+    //gray * res = median_filter(graymap, rows, cols, 3, 3);
+    gray * res;
+    if(coefs)
+        res=smooth_n(graymap,rows,cols,3,3,times,coefs);
+    else
+         res= median_filter(graymap, rows, cols, 3, 3);
+    //printf("%d   %d\n", rows, cols);
 
     
     int * histogram = (int *) malloc((maxval+1) * sizeof(int));
     for (int i = 0; i <= maxval; i++) histogram[i] = 0;
     fill_histogram_array(graymap, rows, cols, histogram);
-    for (int i = 0; i <= maxval; i++) printf("%d : %d\n", i, histogram[i]);
+    //for (int i = 0; i <= maxval; i++) printf("%d : %d\n", i, histogram[i]);
 
     write_array_to_csv("histogram.csv", histogram, maxval+1);
     int * stretched_hist = stretch_histogram(histogram, maxval);
     write_array_to_csv("histogram_stretched.csv", stretched_hist, maxval+1);
     int * equalized_hist = equalize_histogram(histogram, maxval);
     write_array_to_csv("histogram_equalized.csv", equalized_hist, maxval+1);
-
     for (i = 0; i < rows; i++)
         for (j = 0; j < cols; j++) 
             fprintf(ofp, "%d ", res[i*cols + j]);
-
-
+    
     free(graymap);
-    free(res);
+    if(res!=graymap)
+        free(res);
     free(stretched_hist);
     free(equalized_hist);
 
@@ -94,13 +130,29 @@ int main(int argc, char *argv[])
     return 0;
 }
 
-// maybe change the type to void and have the result pointer as an input
-// it can help with the n-times application part later on
-gray * apply_binomial_2_2(gray * graymap, int rows, int cols, int n, int m){
+
+//in order to free the useless allocated memories, a temporary variable is used to point to the previous 
+//smoothed image.
+gray * smooth_n(gray * graymap, int rows, int cols, int n, int m,int t,int *coefs)
+{
+    
+    gray *tmp=NULL;
+    gray *res=graymap;
+    for (int i=0;i<t;i++)
+    {
+        if (!tmp)
+            free(tmp);
+        tmp=res;
+        res=apply_binomial (res,rows,cols,n,m,coefs);
+    }
+    
+    return res;
+}
+gray * apply_binomial(gray * graymap, int rows, int cols, int n, int m,int *coefs){
     gray * res = (gray *) malloc(rows * cols * sizeof(gray));
     int horizontal_bound = ((int) (n / 2));
     int vertical_bound = ((int) (m / 2));
-    printf("%d    %d\n", horizontal_bound, vertical_bound);
+    //printf("%d    %d\n", horizontal_bound, vertical_bound);
     for (int i = 0; i < rows; i++){
         for (int j = 0;  j < cols; j++){
             int sum = 0;
@@ -108,7 +160,7 @@ gray * apply_binomial_2_2(gray * graymap, int rows, int cols, int n, int m){
                 for (int l = -vertical_bound; l <= vertical_bound; l++){
                     // we ignore out of bounds, in other words assume them as 0
                     if (i+k >= 0 && j+l >= 0 && i+k < rows && j+l < cols){
-                        sum += graymap[(i+k)*cols + (j+l)] * coefs_2_2[(k+horizontal_bound)*m + (l+vertical_bound)];
+                        sum += graymap[(i+k)*cols + (j+l)] * coefs[(k+horizontal_bound)*m + (l+vertical_bound)];
                     }
                 }
             }
@@ -123,7 +175,7 @@ gray * median_filter(gray * graymap, int rows, int cols, int n, int m){
     int * elements = (int *) malloc(n * m * sizeof(int));
     gray * res = (gray *) malloc(rows * cols * sizeof(gray));
     int len, med, horizontal_bound = ((int) (n/2)), vertical_bound = ((int) (m/2));
-    printf("%d    %d\n", horizontal_bound, vertical_bound);
+    //printf("%d    %d\n", horizontal_bound, vertical_bound);
     for (int i = 0; i < rows; i++){
         for (int j = 0; j < cols; j++){
             len = 0;
