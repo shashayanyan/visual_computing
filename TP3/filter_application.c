@@ -3,12 +3,14 @@
 #include "Util.h"
 #include "filter_application.h"
 
-int coefs_2_2[9] = {1, 2, 1, 2, 4, 2, 1, 2, 1};
+int coefs_2_2[9] = {1, 2, 1, 
+                    2, 4, 2, 
+                    1, 2, 1};
 
 
 int main(int argc, char *argv[])
 {
-    int i,j, ich1, rows, cols, maxval=255;
+    int i,j, ich1, ich2, rows, cols, maxval=255;
     if (argc < 3) 
     {
         printf("\nUsage: %s file_in  file_out\n",
@@ -27,6 +29,11 @@ int main(int argc, char *argv[])
     ich1 = getc( ifp );
     if ( ich1 == EOF ) {
         pm_erreur( "EOF / read error / magic number" );
+    }
+
+    ich2 = getc( ifp );
+    if ( ich2 == EOF ) {
+        pm_erreur( "EOF /read error / magic number" );
     }
 
     /* Reading image dimensions */
@@ -54,17 +61,33 @@ int main(int argc, char *argv[])
         exit(1);
     }
 
-    fprintf(ofp, "P5\n");
+    fprintf(ofp, "P2\n");
     fprintf(ofp, "%d %d \n%d\n", cols, rows, maxval);
 
-    gray * res = apply_binomial_2_2(graymap, rows, cols, 3, 3);
+    gray * res = median_filter(graymap, rows, cols, 3, 3);
+    printf("%d   %d\n", rows, cols);
+
+    
+    int * histogram = (int *) malloc((maxval+1) * sizeof(int));
+    for (int i = 0; i <= maxval; i++) histogram[i] = 0;
+    fill_histogram_array(graymap, rows, cols, histogram);
+    for (int i = 0; i <= maxval; i++) printf("%d : %d\n", i, histogram[i]);
+
+    write_array_to_csv("histogram.csv", histogram, maxval+1);
+    int * stretched_hist = stretch_histogram(histogram, maxval);
+    write_array_to_csv("histogram_stretched.csv", stretched_hist, maxval+1);
+    int * equalized_hist = equalize_histogram(histogram, maxval);
+    write_array_to_csv("histogram_equalized.csv", equalized_hist, maxval+1);
 
     for (i = 0; i < rows; i++)
-        for (j = 0; j < cols; j++)
+        for (j = 0; j < cols; j++) 
             fprintf(ofp, "%d ", res[i*cols + j]);
-    
+
+
     free(graymap);
     free(res);
+    free(stretched_hist);
+    free(equalized_hist);
 
     fclose(ofp);
 
@@ -75,16 +98,17 @@ int main(int argc, char *argv[])
 // it can help with the n-times application part later on
 gray * apply_binomial_2_2(gray * graymap, int rows, int cols, int n, int m){
     gray * res = (gray *) malloc(rows * cols * sizeof(gray));
+    int horizontal_bound = ((int) (n / 2));
+    int vertical_bound = ((int) (m / 2));
+    printf("%d    %d\n", horizontal_bound, vertical_bound);
     for (int i = 0; i < rows; i++){
         for (int j = 0;  j < cols; j++){
-            int horizontal_bound = ((int) (n / 2));
-            int vertical_bound = ((int) (m / 2));
             int sum = 0;
             for (int k = -horizontal_bound; k <= horizontal_bound; k++){
                 for (int l = -vertical_bound; l <= vertical_bound; l++){
                     // we ignore out of bounds, in other words assume them as 0
                     if (i+k >= 0 && j+l >= 0 && i+k < rows && j+l < cols){
-                        sum += graymap[(i+k)*cols + (j+l)] * coefs_2_2[(k+horizontal_bound)*3 + (j+vertical_bound)];
+                        sum += graymap[(i+k)*cols + (j+l)] * coefs_2_2[(k+horizontal_bound)*m + (l+vertical_bound)];
                     }
                 }
             }
@@ -93,4 +117,155 @@ gray * apply_binomial_2_2(gray * graymap, int rows, int cols, int n, int m){
     }
     return res;
     
+}
+
+gray * median_filter(gray * graymap, int rows, int cols, int n, int m){
+    int * elements = (int *) malloc(n * m * sizeof(int));
+    gray * res = (gray *) malloc(rows * cols * sizeof(gray));
+    int len, med, horizontal_bound = ((int) (n/2)), vertical_bound = ((int) (m/2));
+    printf("%d    %d\n", horizontal_bound, vertical_bound);
+    for (int i = 0; i < rows; i++){
+        for (int j = 0; j < cols; j++){
+            len = 0;
+            for (int k = -horizontal_bound; k <= horizontal_bound; k++){
+                for (int l = -vertical_bound; l <= vertical_bound; l++){
+                    // ignore out of bounds
+                    if (i+k >= 0 && j+l >= 0 && i+k < rows && j+l < cols){
+                        unique_sorted_insert(elements, graymap[(i+k)*cols + (j+l)], &len);   
+                    }
+                }
+            }
+            med = get_median(elements, len);
+            res[i*cols + j] = med;
+        }
+    }
+
+
+    free(elements);
+    return res;
+}
+
+
+void unique_sorted_insert(int *elements, int number, int *len) {
+    int i;
+
+    // array is empty
+    if (*len == 0) {
+        elements[0] = number; 
+        (*len)++;              
+        return;
+    }
+
+    // number already exists
+    for (i = 0; i < *len; i++) {
+        if (elements[i] == number) {
+            return;
+        }
+    }
+
+    // correct position
+    i = *len - 1;
+    while (i >= 0 && elements[i] > number) {
+        elements[i + 1] = elements[i];  // shift 
+        i--;
+    }
+
+    // insert 
+    elements[i + 1] = number;
+
+    // update length
+    (*len)++;
+}
+
+
+int get_median(int *elements, int len) {
+    if (len % 2 == 1) {
+        // Odd length, return the middle element
+        return elements[len / 2];
+    } else {
+        int mid1 = elements[len / 2 - 1];
+        int mid2 = elements[len / 2];
+        return (mid1 + mid2) / 2;
+    }
+}
+
+void fill_histogram_array(gray * graymap, int rows, int cols, int * histogram){
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < cols; j++) {
+            histogram[graymap[i*cols + j]] += 1;
+        }
+    }
+}
+
+void write_array_to_csv(const char *filename, int *array, int length) {
+    FILE *file = fopen(filename, "w");
+
+    if (file == NULL) {
+        printf("Error: Could not open file %s.\n", filename);
+        return;
+    }
+
+    fprintf(file, "Index,Value\n");
+
+    for (int i = 0; i < length; i++) {
+        fprintf(file, "%d,%d\n", i, array[i]);
+    }
+
+    fclose(file);
+}
+
+int * stretch_histogram(int * histogram, int maxval){
+    int max = -1, min = 10000;
+    for (int i = 0; i <= maxval; i++){
+        if (histogram[i]) {
+            max = i; // if bigger value exists, its max for now
+            if (min == 10000){
+                min = i; // only the first non zero is needed for min 
+            }
+        }
+    }
+
+    if (max == -1 || min == 10000){
+        printf("something went wrong!\n"); 
+        return NULL;
+    }
+
+    if (max == min) {
+        printf("can't strech currently!\n");
+        return NULL;
+    }
+
+    int * temp_histogram = (int *)malloc ((maxval+1) * sizeof(int));
+    // now get new values based on the formula
+    for (int i = 0; i <= maxval; i++) temp_histogram[ (int) (i - min) * maxval / (max - min) ] = (histogram[i] > 0) ? histogram[i] : 0;
+
+    return temp_histogram;
+}
+
+int * equalize_histogram(int * histogram, int maxval){
+    int i, pixel_count = 0;
+
+    // cumulative distribution funtion
+    int * c_d_f = (int *) malloc((maxval+1) * sizeof(int));
+    c_d_f[0] = histogram[0];
+    for (i = 0; i <= maxval; i++) c_d_f[i] = c_d_f[i-1] + histogram[i];
+
+
+    int * temp_histogram = (int *) malloc((maxval+1) * sizeof(int));
+    for (i = 0; i <= maxval; i++) {
+        temp_histogram[i] = 0; // initialize new values to 0
+        pixel_count += histogram[i]; // count pixels in the image
+    }
+    float slope = (pixel_count / maxval);
+    for (i = 0; i <= maxval; i++){
+        // get new values based on the formulaa
+        int i_star = c_d_f[i] / slope;
+        temp_histogram[ i_star ] += (histogram[i] > 0) ? histogram[i] : 0;
+    }
+    
+    for (i = 0; i <= maxval; i++) histogram[i] = temp_histogram[i];
+
+    free(c_d_f);
+
+    return temp_histogram;
 }
