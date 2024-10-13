@@ -22,7 +22,7 @@ int main(int argc, char *argv[])
             argv[0]);
         exit(0);
     }
-    FILE * ofp, *ifp;
+    FILE * ofp1,*ofp2,*ofp3, *ifp;
     /* Opening input file */
     ifp = fopen(argv[1],"r");
     if (ifp == NULL) {
@@ -86,46 +86,83 @@ int main(int argc, char *argv[])
     /* close input file */
     fclose(ifp);
 
-    /* Opening output file */
-    if ((ofp=fopen(argv[2],"w"))==NULL)
+    /* Opening output files */
+    
+    char f[50];
+    sprintf(f,"%s_%s",argv[2],"filtering");
+    if ((ofp1=fopen(f,"w"))==NULL)
+    {
+        printf("error in opening file %s\n", argv[2]);
+        exit(1);
+    }
+    sprintf(f,"%s_%s",argv[2],"scretching");
+    if ((ofp2=fopen(f,"w"))==NULL)
+    {
+        printf("error in opening file %s\n", argv[2]);
+        exit(1);
+    }
+    sprintf(f,"%s_%s",argv[2],"equalization");
+    if ((ofp3=fopen(f,"w"))==NULL)
     {
         printf("error in opening file %s\n", argv[2]);
         exit(1);
     }
 
-    fprintf(ofp, "P2\n");
-    fprintf(ofp, "%d %d \n%d\n", cols, rows, maxval);
+    fprintf(ofp1, "P2\n");
+    fprintf(ofp1, "%d %d \n%d\n", cols, rows, maxval);
 
-    //gray * res = median_filter(graymap, rows, cols, 3, 3);
+    fprintf(ofp2, "P2\n");
+    fprintf(ofp2, "%d %d \n%d\n", cols, rows, maxval);
+
+    fprintf(ofp3, "P2\n");
+    fprintf(ofp3, "%d %d \n%d\n", cols, rows, maxval);
+
+
+
     gray * res;
     if(coefs)
         res=smooth_n(graymap,rows,cols,3,3,times,coefs);
     else
          res= median_filter(graymap, rows, cols, 3, 3);
-    //printf("%d   %d\n", rows, cols);
 
-    
-    int * histogram = (int *) malloc((maxval+1) * sizeof(int));
-    for (int i = 0; i <= maxval; i++) histogram[i] = 0;
-    fill_histogram_array(graymap, rows, cols, histogram);
-    //for (int i = 0; i <= maxval; i++) printf("%d : %d\n", i, histogram[i]);
-
-    write_array_to_csv("histogram.csv", histogram, maxval+1);
-    int * stretched_hist = stretch_histogram(histogram, maxval);
-    write_array_to_csv("histogram_stretched.csv", stretched_hist, maxval+1);
-    int * equalized_hist = equalize_histogram(histogram, maxval);
-    write_array_to_csv("histogram_equalized.csv", equalized_hist, maxval+1);
     for (i = 0; i < rows; i++)
         for (j = 0; j < cols; j++) 
-            fprintf(ofp, "%d ", res[i*cols + j]);
-    
+            fprintf(ofp1, "%d ", res[i*cols + j]);
+    fclose(ofp1);
+
+    int * histogram = (int *) malloc((maxval+1) * sizeof(int));
+    for (int i = 0; i <= maxval; i++) histogram[i] = 0;
+
+    fill_histogram_array(graymap, rows, cols, histogram);
+    write_array_to_csv("histogram.csv", histogram, maxval+1);
+
+
+    gray * stretched_hist = stretch_histogram(graymap,histogram, maxval,rows*cols);
+    for (i = 0; i < rows; i++)
+        for (j = 0; j < cols; j++) 
+            fprintf(ofp2, "%d ", stretched_hist[i*cols + j]);
+    fclose(ofp2);
+
+     for (int i = 0; i <= maxval; i++) histogram[i] = 0;
+    fill_histogram_array(stretched_hist, rows, cols, histogram);
+    write_array_to_csv("histogram_stretched.csv", histogram, maxval+1);
+
+
+    gray * equalized_hist = equalize_histogram(graymap,histogram, maxval,rows*cols);
+    for (i = 0; i < rows; i++)
+        for (j = 0; j < cols; j++) 
+            fprintf(ofp3, "%d ", equalized_hist[i*cols + j]);
+    fclose(ofp3);
+    for (int i = 0; i <= maxval; i++) histogram[i] = 0;
+    fill_histogram_array(equalized_hist, rows, cols, histogram);
+    write_array_to_csv("histogram_equalized.csv", histogram, maxval+1);
+
     free(graymap);
     if(res!=graymap)
         free(res);
     free(stretched_hist);
     free(equalized_hist);
 
-    fclose(ofp);
 
     return 0;
 }
@@ -138,17 +175,19 @@ gray * smooth_n(gray * graymap, int rows, int cols, int n, int m,int t,int *coef
     
     gray *tmp=NULL;
     gray *res=graymap;
+    int sum_coef=0;
+    for(int i =0;i<m*n;i++) sum_coef+=coefs[i];
     for (int i=0;i<t;i++)
     {
         if (!tmp)
             free(tmp);
         tmp=res;
-        res=apply_binomial (res,rows,cols,n,m,coefs);
+        res=apply_binomial (res,rows,cols,n,m,coefs,sum_coef);
     }
     
     return res;
 }
-gray * apply_binomial(gray * graymap, int rows, int cols, int n, int m,int *coefs){
+gray * apply_binomial(gray * graymap, int rows, int cols, int n, int m,int *coefs,int sum_coef){
     gray * res = (gray *) malloc(rows * cols * sizeof(gray));
     int horizontal_bound = ((int) (n / 2));
     int vertical_bound = ((int) (m / 2));
@@ -164,7 +203,7 @@ gray * apply_binomial(gray * graymap, int rows, int cols, int n, int m,int *coef
                     }
                 }
             }
-            res[i*cols + j] = sum / 16;
+            res[i*cols + j] = sum / sum_coef;
         }
     }
     return res;
@@ -266,7 +305,7 @@ void write_array_to_csv(const char *filename, int *array, int length) {
     fclose(file);
 }
 
-int * stretch_histogram(int * histogram, int maxval){
+gray * stretch_histogram(gray *graymap,int * histogram, int maxval,int len){
     int max = -1, min = 10000;
     for (int i = 0; i <= maxval; i++){
         if (histogram[i]) {
@@ -287,14 +326,14 @@ int * stretch_histogram(int * histogram, int maxval){
         return NULL;
     }
 
-    int * temp_histogram = (int *)malloc ((maxval+1) * sizeof(int));
+    gray * temp_histogram = (gray *)malloc ((len) * sizeof(gray));
     // now get new values based on the formula
-    for (int i = 0; i <= maxval; i++) temp_histogram[ (int) (i - min) * maxval / (max - min) ] = (histogram[i] > 0) ? histogram[i] : 0;
+    for (int i = 0; i < len; i++) temp_histogram[i] = ((int) (graymap[i] - min) * maxval / (max - min) > 0) ? (int) (graymap[i] - min) * maxval / (max - min) : 0;
 
     return temp_histogram;
 }
 
-int * equalize_histogram(int * histogram, int maxval){
+gray * equalize_histogram(gray * graymap,int * histogram, int maxval,int len){
     int i, pixel_count = 0;
 
     // cumulative distribution funtion
@@ -303,19 +342,13 @@ int * equalize_histogram(int * histogram, int maxval){
     for (i = 0; i <= maxval; i++) c_d_f[i] = c_d_f[i-1] + histogram[i];
 
 
-    int * temp_histogram = (int *) malloc((maxval+1) * sizeof(int));
-    for (i = 0; i <= maxval; i++) {
-        temp_histogram[i] = 0; // initialize new values to 0
-        pixel_count += histogram[i]; // count pixels in the image
-    }
-    float slope = (pixel_count / maxval);
-    for (i = 0; i <= maxval; i++){
-        // get new values based on the formulaa
-        int i_star = c_d_f[i] / slope;
-        temp_histogram[ i_star ] += (histogram[i] > 0) ? histogram[i] : 0;
+
+    gray * temp_histogram = (gray *) malloc((len) * sizeof(gray));
+    for (i = 0; i <len; i++) {
+        temp_histogram[i] = maxval*c_d_f[graymap[i]]/c_d_f[maxval]; // initialize new values to 0
+        
     }
     
-    for (i = 0; i <= maxval; i++) histogram[i] = temp_histogram[i];
 
     free(c_d_f);
 
