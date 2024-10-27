@@ -5,3 +5,7 @@
 
 
 gray * apply_scharr(gray * graymap, int rows, int cols, int coefs[]);
+gray *apply_1D_kernel_hor(gray *graymap,int rows,int cols,int coefs[]);
+gray *apply_1D_kernel_ver(gray *graymap,int rows,int cols,int coefs[]);
+gray *magnitude(gray *Ix,gray *Iy,int rows,int cols);
+gray direction(gray *Ix,gray *Iy,int rows,int cols);

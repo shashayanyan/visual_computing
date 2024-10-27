@@ -1,14 +1,18 @@
 #include <stdlib.h>
 #include <stdio.h>
+#include <math.h>
 #include "Util.h"
 #include "edge_detection.h"
-
+#define index(i,j,rows,cols) (((i)*(rows))+((j)*(cols)))
 int h1[9] = {-3, 0, 3,
             -10, 0, 10,
              -3, 0, 3};
 int h2[9] = {-3, -10, -3,
               0,   0,  0,
               3,  10,  3};
+
+int h11[3] = {3,10,3};
+int h12[3] = {-1,0,1};
 
 int main(int argc, char* argv[]){
     if (argc != 4){
@@ -46,6 +50,10 @@ int main(int argc, char* argv[]){
 
     // types should be changed, for signed values
     // valuse > maxval should also be considered (maybe use char?)
+    //gray *Ixx=apply_1D_kernel_hor(graymap,rows,cols,h21);
+    //gray *Ixy=apply_1D_kernel_ver(graymap,rows,cols,h11);
+    //gray * res_h1 = apply_scharr(graymap, rows, cols, h1);
+
     gray * res_h1 = apply_scharr(graymap, rows, cols, h1);
     gray * res_h2 = apply_scharr(graymap, rows, cols, h2);
 
@@ -97,3 +105,73 @@ gray * apply_scharr(gray * graymap, int rows, int cols, int coefs[]){
     }
     return res;
 }
+
+gray *apply_1D_kernel_hor(gray *graymap,int rows,int cols,int coefs[])
+{
+    gray * res = (gray *)malloc(rows * cols * sizeof(gray));
+    for (int i=0;i<rows;i++)
+    {
+        for(int j=1;i<cols-1;j++)
+        {
+            tab_i=index(i,j,rows,cols);
+            res[tab_i]=graymap[tab_i-1]*coefs[0]+graymap[tab_i]*coefd[1]+graymap[tab_i+1]*coefs[2];
+        }
+
+    }
+    return res;
+}
+gray *apply_1D_kernel_ver(gray *graymap,int rows,int cols,int coefs[])
+{
+    gray * res = (gray *)malloc(rows * cols * sizeof(gray));
+    for (int j=0;j<cols;i++)
+    {
+        for(int i=1;i<rows-1;i++)
+        {
+            tab_i1=index(i-1,j,rows,cols);
+            tab_i=index(i,j,rows,cols);
+            tab_i2=index(i+1,j,rows,cols);
+
+            res[tab_i]=graymap[tab_i1]*coefs[0]+graymap[tab_i]*coefd[1]+graymap[tab_i2]*coefs[2];
+        }
+
+    }
+    return res;
+}
+
+gray *magnitude(gray *Ix,gray *Iy,int rows,int cols)
+{
+    gray * res = (gray *)malloc(rows * cols * sizeof(gray));
+    for (int i=0;i<rows;i++)
+    {
+        for(int j=1;i<cols-1;j++)
+        {
+            tab_i=index(i,j,rows,cols);
+            res[tab_i]=(gray) (((Ix[tab_i]**2)+(Iy[tab_i]**2))**0.5);
+        }
+    }
+    return res;
+}
+
+
+gray direction(gray *Ix,gray *Iy,int rows,int cols)
+{
+    gray * res = (gray *)malloc(rows * cols * sizeof(gray));
+    float thr=M_PI/8;
+    for (int i=0;i<rows;i++)
+    {
+        for(int j=1;i<cols-1;j++)
+        {
+            
+            tab_i=index(i,j,rows,cols);
+            float theta=atan2(Ix[tab_i],Iy[tab_i]);
+            if(thata<0) theta+M_PI;
+            if(theta<(thr)) res[tab_i]=0;
+            else if(theta < (3*thr)) res[tab_i]=1;
+            else if(theta < (5*thr)) res[tab_i]=2;
+            else if(theta < (7*thr)) res[tab_i]=3;
+            else res[tab_i]=0;
+        }
+    }
+    return res;
+}
+
