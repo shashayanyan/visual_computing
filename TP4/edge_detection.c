@@ -198,7 +198,7 @@ gray *direction(int *Ix,int *Iy,int rows,int cols)
             
             tab_i=index(i,j,rows,cols);
             float theta=atan2(Ix[tab_i],Iy[tab_i]);
-            if(theta<0) theta+M_PI;
+            if(theta<0) theta=theta+M_PI;
             if(theta<(thr)) res[tab_i]=0;
             else if(theta < (3*thr)) res[tab_i]=1;
             else if(theta < (5*thr)) res[tab_i]=2;
