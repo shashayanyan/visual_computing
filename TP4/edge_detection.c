@@ -175,7 +175,7 @@ gray direction(gray *Ix,gray *Iy,int rows,int cols)
     return res;
 }
 
-gray *hysteresis_thresholding(gray gradiants, int rows, int cols, int t_low, int t_high){
+gray *hysteresis_thresholding(gray *gradiants, int rows, int cols, int t_low, int t_high){
     gray * edges = (gray *) malloc(cols * rows * sizeof(gray));
     for (int i = 0; i < rows; i++){
         for (int j = 0; j < cols; j++){
@@ -185,13 +185,12 @@ gray *hysteresis_thresholding(gray gradiants, int rows, int cols, int t_low, int
             else if (gradiants[i*cols + j] > t_low){ 
                 // initially to non edge
                 edges[i*cols + j] = 255;
-                for (k = -1; k <= 1; k++){
-                    for (l = -1; l <= 1; l++){
+                for (int k = -1; k <= 1; k++){
+                    for (int l = -1; l <= 1; l++){
                         if (i+k >= 0 && j+l >= 0 && i+k < rows && j+l < cols){
                             // if an 8-connectivity neighbor is above t_high then its edge
                             if ( gradiants[(i+k)*cols + (j+l)] >= t_high )
                                 edges[i*cols + j] = 0;
-                                break;
                         }
                     }
                 }
