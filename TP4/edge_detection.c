@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
+#include <stdbool.h>
 #include "Util.h"
 #include "edge_detection.h"
 #define index(i,j,rows,cols) (((i)*(cols))+((j)))
@@ -274,5 +275,59 @@ gray *hysteresis_thresholding(gray *gradiants, int rows, int cols, int t_low, in
             }
         }
     }
+    return edges;
+}
+
+void dfs(gray *gradients, gray *edges, int rows, int cols, int x, int y, int t_low, int t_high, bool *visited) {
+    // base case out of bounds
+    if (x < 0 || y < 0 || x >= rows || y >= cols) return;  
+    int index = x * cols + y;
+    // 100% non-edge or already visited
+    if (visited[index] || gradients[index] < t_low) return;  
+
+    visited[index] = true;
+
+    // 100% edge?
+    if (gradients[index] >= t_high) {
+        edges[index] = 255;
+        return;
+    }
+
+    // check neighbors for path to 100% edge
+    int directions[4][2] = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};  // 4-connectivity neighbors
+
+    for (int i = 0; i < 4; i++) {
+        int newX = x + directions[i][0];
+        int newY = y + directions[i][1];
+        int newIndex = newX * cols + newY;
+        if (newX >= 0 && newY >= 0 && newX < rows && newY < cols && !visited[newIndex]) {
+            dfs(gradients, edges, rows, cols, newX, newY, t_low, t_high, visited);
+            if (edges[newIndex] == 255) {  
+                edges[index] = 255;
+            }
+        }
+    }
+}
+
+gray *hysteresis_thresholding_rec(gray *gradients, int rows, int cols, int t_low, int t_high) {
+    gray *edges = (gray *)malloc(cols * rows * sizeof(gray));
+    bool *visited = (bool *)malloc(cols * rows * sizeof(bool));
+
+    for (int i = 0; i < rows * cols; i++) {
+        edges[i] = 0;
+        visited[i] = false;
+    }
+
+    // do dfs from every nonvisited pixel 
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < cols; j++) {
+            int index = i * cols + j;
+            if (gradients[index] >= t_low && !visited[index]) {
+                dfs(gradients, edges, rows, cols, i, j, t_low, t_high, visited);
+            }
+        }
+    }
+
+    free(visited);
     return edges;
 }
