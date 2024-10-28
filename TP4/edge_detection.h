@@ -4,8 +4,9 @@
 
 
 
-gray * apply_scharr(gray * graymap, int rows, int cols, int coefs[]);
-gray *apply_1D_kernel_hor(gray *graymap,int rows,int cols,int coefs[]);
-gray *apply_1D_kernel_ver(gray *graymap,int rows,int cols,int coefs[]);
-gray *magnitude(gray *Ix,gray *Iy,int rows,int cols);
-gray direction(gray *Ix,gray *Iy,int rows,int cols);
+int * apply_scharr(int * graymap, int rows, int cols, int coefs[]);
+int *apply_1D_kernel_hor(int *graymap,int rows,int cols,int coefs[]);
+int *apply_1D_kernel_ver(int *graymap,int rows,int cols,int coefs[]);
+gray *magnitude(int *Ix,int *Iy,int rows,int cols);
+gray *direction(int *Ix,int *Iy,int rows,int cols);
+gray *non_maximal_elim(gray *graymap, gray *directions,int rows,int cols );

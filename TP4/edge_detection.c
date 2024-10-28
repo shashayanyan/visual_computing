@@ -3,7 +3,8 @@
 #include <math.h>
 #include "Util.h"
 #include "edge_detection.h"
-#define index(i,j,rows,cols) (((i)*(rows))+((j)*(cols)))
+#define index(i,j,rows,cols) (((i)*(cols))+((j)))
+#define abs(i) ((i)>0?(i):-(i))
 int h1[9] = {-3, 0, 3,
             -10, 0, 10,
              -3, 0, 3};
@@ -38,24 +39,37 @@ int main(int argc, char* argv[]){
     maxval = pm_getint(ifp);
 
     // memory allocation
-    gray * graymap = (gray *) malloc(rows * cols * sizeof(gray));
+    int * graymap = (int *) malloc(rows * cols * sizeof(int));
 
     // reading
     for (int i = 0; i < rows; i++)
         for (int j = 0; j < cols; j++)
-            graymap[i*cols + j] = pm_getrawbyte(ifp);
+            graymap[i*cols + j] =(int) pm_getrawbyte(ifp);
 
     // close input 
     fclose(ifp);
-
+    
     // types should be changed, for signed values
     // valuse > maxval should also be considered (maybe use char?)
-    //gray *Ixx=apply_1D_kernel_hor(graymap,rows,cols,h21);
-    //gray *Ixy=apply_1D_kernel_ver(graymap,rows,cols,h11);
-    //gray * res_h1 = apply_scharr(graymap, rows, cols, h1);
+    int *Ih1y=apply_1D_kernel_ver(graymap,rows,cols,h12);
+    int *res_h1=apply_1D_kernel_hor(Ih1y,rows,cols,h11);
 
-    gray * res_h1 = apply_scharr(graymap, rows, cols, h1);
-    gray * res_h2 = apply_scharr(graymap, rows, cols, h2);
+
+    int *Ih2y=apply_1D_kernel_ver(graymap,rows,cols,h11);
+    int *res_h2=apply_1D_kernel_hor(Ih2y,rows,cols,h12);
+
+
+    gray * res =  magnitude(res_h1,res_h2, rows, cols);
+    
+    gray *directions= direction(res_h1,res_h2, rows, cols);
+
+    gray *res2=non_maximal_elim(res, directions,rows, cols );
+
+    
+    int * hp1 = apply_scharr(graymap, rows, cols, h1);
+    int * hp2 = apply_scharr(graymap, rows, cols, h2);
+
+    gray *H=magnitude(hp1,hp2,rows,cols);
 
 
 
@@ -77,27 +91,32 @@ int main(int argc, char* argv[]){
 
     for (int i = 0; i < rows; i++){
         for (int j = 0; j < cols; j++){
-            fprintf(ofp1, "%d ", res_h1[i * cols + j]);
-            fprintf(ofp2, "%d ", res_h2[i * cols + j]);
+            fprintf(ofp1, "%d ", (res[i * cols + j]));
+            fprintf(ofp2, "%d ", (res2[i * cols + j]));
         }
     }
 
-    free(graymap); free(res_h2); free(res_h1);
+    free(graymap); free(res_h2); free(res_h1); free(Ih1y); free(Ih2y);free(res);free(directions);free(res2);
     fclose(ofp1); fclose(ofp2);
     return 0;
 }
 
 
-gray * apply_scharr(gray * graymap, int rows, int cols, int coefs[]){
-    gray * res = (gray *)malloc(rows * cols * sizeof(gray));
+int * apply_scharr(int * graymap, int rows, int cols, int coefs[]){
+    int * res = (int *)malloc(rows * cols * sizeof(int));
     int horizontal_bound = 1, vertical_bound = 1, sum;
+    
     for (int i = 0; i < rows; i++){
         for (int j = 0; j < cols; j++){
             sum = 0;
             for (int k = -horizontal_bound; k <= horizontal_bound; k++){
                 for (int l = -vertical_bound; l <= vertical_bound; l++){
                     if (i+k >= 0 && j+l >= 0 && i+k < rows && j+l < cols)
+                    {
                         sum += graymap[(i+k)*cols + (j+l)] * coefs[(k+horizontal_bound)*3 + (l+vertical_bound)];
+                        
+                    }
+                    
                 }
             }
             res[i*cols + j] = sum / 16;
@@ -106,65 +125,79 @@ gray * apply_scharr(gray * graymap, int rows, int cols, int coefs[]){
     return res;
 }
 
-gray *apply_1D_kernel_hor(gray *graymap,int rows,int cols,int coefs[])
+int *apply_1D_kernel_hor(int *graymap,int rows,int cols,int coefs[])
 {
-    gray * res = (gray *)malloc(rows * cols * sizeof(gray));
+    int * res = (int *)calloc(rows * cols , sizeof(int));
+    int sum=coefs[0]+coefs[1]+coefs[2];
+    sum=sum>0?sum:1;
+    
+    int tab_i;
     for (int i=0;i<rows;i++)
     {
-        for(int j=1;i<cols-1;j++)
+        for(int j=1;j<cols-1;j++)
         {
             tab_i=index(i,j,rows,cols);
-            res[tab_i]=graymap[tab_i-1]*coefs[0]+graymap[tab_i]*coefd[1]+graymap[tab_i+1]*coefs[2];
+            res[tab_i]=  ((graymap[tab_i-1]*coefs[0])+(graymap[tab_i]*coefs[1])+(graymap[tab_i+1]*coefs[2]))/sum;
         }
 
     }
     return res;
 }
-gray *apply_1D_kernel_ver(gray *graymap,int rows,int cols,int coefs[])
+int *apply_1D_kernel_ver(int *graymap,int rows,int cols,int coefs[])
 {
-    gray * res = (gray *)malloc(rows * cols * sizeof(gray));
-    for (int j=0;j<cols;i++)
+    int * res = (int *)calloc(rows * cols , sizeof(int));
+    int tab_i,tab_i1,tab_i2;
+    int sum=coefs[0]+coefs[1]+coefs[2];
+    sum=sum>0?sum:1;
+    for (int j=0;j<cols;j++)
     {
         for(int i=1;i<rows-1;i++)
         {
-            tab_i1=index(i-1,j,rows,cols);
+            tab_i1=index((i-1),j,rows,cols);
             tab_i=index(i,j,rows,cols);
-            tab_i2=index(i+1,j,rows,cols);
+            tab_i2=index((i+1),j,rows,cols);
 
-            res[tab_i]=graymap[tab_i1]*coefs[0]+graymap[tab_i]*coefd[1]+graymap[tab_i2]*coefs[2];
+            res[tab_i]=  ((graymap[tab_i1]*coefs[0])+(graymap[tab_i]*coefs[1])+(graymap[tab_i2]*coefs[2]))/sum;
         }
 
     }
     return res;
 }
 
-gray *magnitude(gray *Ix,gray *Iy,int rows,int cols)
+gray  *magnitude(int *Ix,int *Iy,int rows,int cols)
 {
     gray * res = (gray *)malloc(rows * cols * sizeof(gray));
+    int tab_i;
+    gray v;
+    
     for (int i=0;i<rows;i++)
     {
-        for(int j=1;i<cols-1;j++)
+        for(int j=0;j<cols;j++)
         {
             tab_i=index(i,j,rows,cols);
-            res[tab_i]=(gray) (((Ix[tab_i]**2)+(Iy[tab_i]**2))**0.5);
+            v=(gray) (sqrt(pow(Ix[tab_i],2)+pow(Iy[tab_i],2)));
+            res[tab_i]=v<255?v:255;
+            
+
         }
     }
     return res;
 }
 
 
-gray direction(gray *Ix,gray *Iy,int rows,int cols)
+gray *direction(int *Ix,int *Iy,int rows,int cols)
 {
     gray * res = (gray *)malloc(rows * cols * sizeof(gray));
     float thr=M_PI/8;
+    int tab_i;
     for (int i=0;i<rows;i++)
     {
-        for(int j=1;i<cols-1;j++)
+        for(int j=1;j<cols-1;j++)
         {
             
             tab_i=index(i,j,rows,cols);
             float theta=atan2(Ix[tab_i],Iy[tab_i]);
-            if(thata<0) theta+M_PI;
+            if(theta<0) theta+M_PI;
             if(theta<(thr)) res[tab_i]=0;
             else if(theta < (3*thr)) res[tab_i]=1;
             else if(theta < (5*thr)) res[tab_i]=2;
@@ -175,3 +208,43 @@ gray direction(gray *Ix,gray *Iy,int rows,int cols)
     return res;
 }
 
+gray *non_maximal_elim(gray *graymap, gray *directions,int rows,int cols )
+{
+    
+    gray * res = (gray *)malloc(rows * cols * sizeof(gray));
+    int tab_i,tab_i2,tab_i1;
+    gray dir;
+    gray v;
+    for (int i=1;i<rows-1;i++)
+    {
+        for (int j=1;j<cols-1;j++)
+        {
+            tab_i=index(i,j,rows,cols);
+            v=graymap[tab_i];
+            dir=directions[tab_i];
+            switch (dir)
+            {
+            case 0:
+                tab_i2=index(i,(j+1),rows,cols);
+                tab_i1=index(i,(j-1),rows,cols) ;
+                break;
+            case 1:
+                tab_i2=index((i-1),(j+1),rows,cols)  ;
+                tab_i1=index((i+1),(j-1),rows,cols);
+                break;
+            case 2:
+                tab_i2=index((i+1),(j),rows,cols);
+                tab_i1=index((i-1),(j),rows,cols) ;
+                break;
+            case 3:
+                tab_i2= index((i-1),(j-1),rows,cols) ;
+                tab_i1=index((i+1),(j+1),rows,cols) ;
+                break;
+            default:
+                break;
+            }
+            res[tab_i]= v>=graymap[tab_i2] && v>=graymap[tab_i1]? v:0;
+        }
+    }
+    return res;
+}
