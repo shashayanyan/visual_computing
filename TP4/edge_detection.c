@@ -17,8 +17,8 @@ int h11[3] = {3,10,3};
 int h12[3] = {-1,0,1};
 
 int main(int argc, char* argv[]){
-    if (argc != 4){
-        printf("\nUsage: %s file_in file_out_1 file_out_2\n", argv[0]);
+    if (argc != 5){
+        printf("\nUsage: %s file_in file_out_1 file_out_2 file_out_3\n", argv[0]);
         exit(0);
     }
 
@@ -72,7 +72,8 @@ int main(int argc, char* argv[]){
 
     gray *H=magnitude(hp1,hp2,rows,cols);
 
-
+    int t_low = 50, t_high = 60;
+    gray *res3 = hysteresis_thresholding(res2, rows, cols, t_low, t_high);
 
     // opening output files
     FILE * ofp1 = fopen(argv[2], "w");
@@ -86,19 +87,27 @@ int main(int argc, char* argv[]){
         exit(0);
     } 
 
+    FILE * ofp3 = fopen(argv[4], "w");
+    if (ofp3 == NULL){
+        printf("error in opening file %s\n", argv[4]);
+        exit(0);
+    }
+
     // magic numbers and dimensions in headers
     fprintf(ofp1, "P2\n%d %d\n%d\n", cols, rows, maxval);
     fprintf(ofp2, "P2\n%d %d\n%d\n", cols, rows, maxval);
+    fprintf(ofp3, "P2\n%d %d\n%d\n", cols, rows, maxval);
 
     for (int i = 0; i < rows; i++){
         for (int j = 0; j < cols; j++){
             fprintf(ofp1, "%d ", (res[i * cols + j]));
             fprintf(ofp2, "%d ", (res2[i * cols + j]));
+            fprintf(ofp3, "%d ", (res3[i * cols + j]));
         }
     }
 
-    free(graymap); free(res_h2); free(res_h1); free(Ih1y); free(Ih2y);free(res);free(directions);free(res2);
-    fclose(ofp1); fclose(ofp2);
+    free(graymap); free(res_h2); free(res_h1); free(Ih1y); free(Ih2y);free(res);free(directions);free(res2); free(res3);
+    fclose(ofp1); fclose(ofp2); fclose(ofp3);
     return 0;
 }
 
@@ -255,23 +264,23 @@ gray *hysteresis_thresholding(gray *gradiants, int rows, int cols, int t_low, in
     for (int i = 0; i < rows; i++){
         for (int j = 0; j < cols; j++){
             // simple case
-            if (gradiants[i*cols + j] >= t_high) edges[i*cols + j] = 0;
+            if (gradiants[i*cols + j] >= t_high) edges[i*cols + j] = 255;
             // second case
             else if (gradiants[i*cols + j] > t_low){ 
                 // initially to non edge
-                edges[i*cols + j] = 255;
+                edges[i*cols + j] = 0;
                 for (int k = -1; k <= 1; k++){
                     for (int l = -1; l <= 1; l++){
                         if (i+k >= 0 && j+l >= 0 && i+k < rows && j+l < cols){
                             // if an 8-connectivity neighbor is above t_high then its edge
                             if ( gradiants[(i+k)*cols + (j+l)] >= t_high )
-                                edges[i*cols + j] = 0;
+                                edges[i*cols + j] = 255;
                         }
                     }
                 }
                 // below t_low case, not edge
             } else {
-                edges[i*cols + j] = 255;
+                edges[i*cols + j] = 0;
             }
         }
     }
