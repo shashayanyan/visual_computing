@@ -4,6 +4,9 @@
 #include "Util.h"
 #include <math.h>
 
+#define NB_CLUSTER_CENTERS 3
+#define NB_k_MEANS_ITERATION 5
+
 int main(int argc, char* argv[]){
     if (argc != 3){
         printf("Error -- Usage: segmentation file_in file_out");
@@ -47,6 +50,39 @@ int main(int argc, char* argv[]){
     }
     fclose(ifp);
 
+    // now lets define some Cluster centers to begin with
+    int K = NB_CLUSTER_CENTERS; 
+    rgb_cluster_point centers[NB_CLUSTER_CENTERS];
+    centers[0].red = 255; centers[0].green = 0; centers[0].blue = 0; centers[0].cluster = 0; 
+    centers[1].red = 0; centers[1].green = 255; centers[1].blue = 0; centers[1].cluster = 1; 
+    centers[2].red = 0; centers[2].green = 0; centers[2].blue = 255; centers[2].cluster = 2; 
+
+    // now let's do some iterations
+    for (int i = 0; i < NB_k_MEANS_ITERATION; i++){
+        assign_to_cluster(points, rows, cols, K, centers);
+        get_cluster_centers(points, rows, cols, K, centers);
+    }
+
+    ofp = fopen(argv[2], "w");
+    if (ofp == NULL){
+        printf("error in opening file %s\n", argv[2]);
+        exit(0);
+    }
+
+    // magic numbers and dimensions
+    fprintf(ofp, "P3\n%d %d\n%d\n", cols, rows, maxval);
+    int cluster_index;
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < cols; j++){
+            cluster_index = points[i * cols + j].cluster;
+            fprintf(ofp, "%d ", centers[cluster_index].red);
+            fprintf(ofp, "%d ", centers[cluster_index].green);
+            fprintf(ofp, "%d ", centers[cluster_index].blue);
+        }
+    }
+
+    free(points);
+    fclose(ofp);
 
 
     return 0;
